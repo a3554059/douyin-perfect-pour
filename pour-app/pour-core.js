@@ -457,11 +457,14 @@ export function drawPourStage(ctx, font, cx, cupTop, cupW, cupH, level, drink, i
   ctx.lineTo(cx - botHalf + 24, cupBottom);
   ctx.quadraticCurveTo(cx - botHalf + 8, cupBottom, cx - botHalf + 6, cupBottom - 8);
   ctx.closePath();
-  ctx.clip();
 
-  // 杯内微弱玻璃底色
+  // 杯内微弱玻璃底色（直接填杯形路径）
   ctx.fillStyle = 'rgba(255, 255, 255, 0.055)';
-  ctx.fillRect(cx - topHalf, cupTop, cupW, cupH);
+  ctx.fill();
+  const halfAt = (y) => {
+    const u = Math.max(0, Math.min(1, (y - cupTop) / Math.max(1, cupH)));
+    return (topHalf - 6) + ((botHalf - 6) - (topHalf - 6)) * u;
+  };
 
   // 液体主体 + 波浪顶边
   const clamped = Math.max(0, Math.min(1, level));
@@ -471,17 +474,18 @@ export function drawPourStage(ctx, font, cx, cupTop, cupW, cupH, level, drink, i
     lg.addColorStop(1, drink.colorBot);
     ctx.fillStyle = lg;
 
+    const surfHalf = halfAt(liquidSurfaceY);
     ctx.beginPath();
-    ctx.moveTo(cx - topHalf - 10, cupBottom + 10);
-    ctx.lineTo(cx - topHalf - 10, liquidSurfaceY);
+    ctx.moveTo(cx - (botHalf - 8), cupBottom - 2);
+    ctx.lineTo(cx - surfHalf, liquidSurfaceY);
     const segs = 18;
     for (let i = 0; i <= segs; i++) {
       const u = i / segs;
-      const wx = cx - topHalf + u * cupW;
+      const wx = cx - surfHalf + u * surfHalf * 2;
       const wy = liquidSurfaceY + Math.sin(u * Math.PI * 2.4 + game.wavePhase) * game.waveAmp;
       ctx.lineTo(wx, wy);
     }
-    ctx.lineTo(cx + topHalf + 10, cupBottom + 10);
+    ctx.lineTo(cx + (botHalf - 8), cupBottom - 2);
     ctx.closePath();
     ctx.fill();
 
@@ -491,7 +495,7 @@ export function drawPourStage(ctx, font, cx, cupTop, cupW, cupH, level, drink, i
     ctx.beginPath();
     for (let i = 0; i <= segs; i++) {
       const u = i / segs;
-      const wx = cx - topHalf + u * cupW;
+      const wx = cx - surfHalf + u * surfHalf * 2;
       const wy = liquidSurfaceY + Math.sin(u * Math.PI * 2.4 + game.wavePhase) * game.waveAmp;
       if (i === 0) ctx.moveTo(wx, wy);
       else ctx.lineTo(wx, wy);
